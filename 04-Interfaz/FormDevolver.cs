@@ -65,7 +65,7 @@ public class FormDevolver : Form
         return boton;
     }
 
-    // SQL: Llena la tabla con los pedidos, mostrando el nombre del cliente y del producto
+    // SQL: Llena la tabla con los pedidos (en PostgreSQL usa la funcion fn_listar_pedidos)
     private void CargarPedidos()
     {
         const string sql =
@@ -83,7 +83,7 @@ public class FormDevolver : Form
             if (Form1.UsarPostgres)
             {
                 using var conexion = ConexionPSQL.obtener();
-                using var da = new NpgsqlDataAdapter(sql, conexion);
+                using var da = new NpgsqlDataAdapter("SELECT * FROM fn_listar_pedidos()", conexion);
                 da.Fill(datos);
             }
             else
@@ -102,7 +102,7 @@ public class FormDevolver : Form
         }
     }
 
-    // SQL: Borra el pedido seleccionado, el trigger trg_devolucion regresa el stock y quita los puntos
+    // SQL: Devuelve el pedido (en PostgreSQL llama al procedimiento sp_devolver_pedido)
     private void Devolver()
     {
         if (dgvPedidos.CurrentRow == null)
@@ -135,9 +135,10 @@ public class FormDevolver : Form
             {
                 using var conexion = ConexionPSQL.obtener();
                 conexion.Open();
-                using var cmd = new NpgsqlCommand(sql, conexion);
+                using var cmd = new NpgsqlCommand("CALL sp_devolver_pedido(@id)", conexion);
                 cmd.Parameters.AddWithValue("@id", folio);
-                filas = cmd.ExecuteNonQuery();
+                cmd.ExecuteNonQuery();
+                filas = 1; // SI EL PEDIDO NO EXISTE, EL PROCEDIMIENTO LANZA ERROR
             }
             else
             {

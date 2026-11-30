@@ -128,7 +128,7 @@ public class FormVender : Form
         return datos;
     }
 
-    // SQL: Revisa el stock y registra la venta, los triggers calculan el total, descuentan stock y suman puntos
+    // SQL: Revisa el stock y registra la venta dentro de una transaccion (en PostgreSQL)
     private void Vender()
     {
         if (cmbCliente.SelectedValue == null || cmbProducto.SelectedValue == null)
@@ -156,24 +156,41 @@ public class FormVender : Form
                 using var conexion = ConexionPSQL.obtener();
                 conexion.Open();
 
-                using (var cmdStock = new NpgsqlCommand(sqlStock, conexion))
-                {
-                    cmdStock.Parameters.AddWithValue("@producto", producto);
-                    stock = Convert.ToInt32(cmdStock.ExecuteScalar());
-                }
+                // INICIA LA TRANSACCION
+                using var transaccion = conexion.BeginTransaction();
 
-                if (unidades > stock)
+                try
                 {
-                    MessageBox.Show($"EXISTENCIAS INSUFICIENTES, SOLO HAY {stock}", "VALIDACION",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
+                    // FOR UPDATE BLOQUEA EL PRODUCTO HASTA QUE TERMINE LA TRANSACCION
+                    using (var cmdStock = new NpgsqlCommand(sqlStock + " FOR UPDATE", conexion, transaccion))
+                    {
+                        cmdStock.Parameters.AddWithValue("@producto", producto);
+                        stock = Convert.ToInt32(cmdStock.ExecuteScalar());
+                    }
 
-                using var cmd = new NpgsqlCommand(sqlVenta + " RETURNING idPedido", conexion);
-                cmd.Parameters.AddWithValue("@cliente", cliente);
-                cmd.Parameters.AddWithValue("@producto", producto);
-                cmd.Parameters.AddWithValue("@unidades", unidades);
-                folio = Convert.ToInt64(cmd.ExecuteScalar());
+                    if (unidades > stock)
+                    {
+                        transaccion.Rollback();
+                        MessageBox.Show($"EXISTENCIAS INSUFICIENTES, SOLO HAY {stock}\n\nSE HIZO ROLLBACK",
+                            "VALIDACION", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    using var cmd = new NpgsqlCommand(sqlVenta + " RETURNING idPedido", conexion, transaccion);
+                    cmd.Parameters.AddWithValue("@cliente", cliente);
+                    cmd.Parameters.AddWithValue("@producto", producto);
+                    cmd.Parameters.AddWithValue("@unidades", unidades);
+                    folio = Convert.ToInt64(cmd.ExecuteScalar());
+
+                    // TODO SALIO BIEN, SE GUARDA
+                    transaccion.Commit();
+                }
+                catch
+                {
+                    // ALGO FALLO, SE DESHACE TODO
+                    transaccion.Rollback();
+                    throw;
+                }
             }
             else
             {
