@@ -2,35 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict CLbOLw8hFbpD3ANgmxYbc4aWRTyX1JE7Owno8jY2MpHTflkiZvSB9eqHvUQNu0a
+\restrict 0WjiBjKrbZxcdoQj8FLv9bbDXuobQLuLTDigd2x6ekkapzVfsRMApUdznCdwHJE
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
-
-SET statement_timeout = 0;
-SET lock_timeout = 0;
-SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
-SET client_encoding = 'UTF8';
-SET standard_conforming_strings = on;
-SELECT pg_catalog.set_config('search_path', '', false);
-SET check_function_bodies = false;
-SET xmloption = content;
-SET client_min_messages = warning;
-SET row_security = off;
-
---
--- Name: pedidos_cliente; Type: DATABASE; Schema: -; Owner: postgres
---
-
-CREATE DATABASE pedidos_cliente WITH TEMPLATE = template0 ENCODING = 'UTF8' LOCALE_PROVIDER = libc LOCALE = 'Spanish_Mexico.1252';
-
-
-ALTER DATABASE pedidos_cliente OWNER TO postgres;
-
-\unrestrict CLbOLw8hFbpD3ANgmxYbc4aWRTyX1JE7Owno8jY2MpHTflkiZvSB9eqHvUQNu0a
-\connect pedidos_cliente
-\restrict CLbOLw8hFbpD3ANgmxYbc4aWRTyX1JE7Owno8jY2MpHTflkiZvSB9eqHvUQNu0a
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -92,6 +67,40 @@ $$;
 ALTER FUNCTION public.fn_calcular_costo() OWNER TO postgres;
 
 --
+-- Name: fn_descuento_puntos(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.fn_descuento_puntos() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $_$
+DECLARE
+    v_puntos    INTEGER;
+    v_descuento INTEGER;
+BEGIN
+    SELECT puntostotales INTO v_puntos
+    FROM clientes
+    WHERE idcliente = NEW.idcliente
+    FOR UPDATE;
+
+    -- CADA 10 PUNTOS = $1, SIN PASARSE DEL TOTAL
+    v_descuento := LEAST(v_puntos / 10, FLOOR(NEW.costototal)::INTEGER);
+
+    IF v_descuento > 0 THEN
+        NEW.costototal := NEW.costototal - v_descuento;
+
+        UPDATE clientes
+        SET puntostotales = puntostotales - (v_descuento * 10)
+        WHERE idcliente = NEW.idcliente;
+    END IF;
+
+    RETURN NEW;
+END;
+$_$;
+
+
+ALTER FUNCTION public.fn_descuento_puntos() OWNER TO postgres;
+
+--
 -- Name: fn_devolucion(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -123,6 +132,45 @@ $$;
 
 
 ALTER FUNCTION public.fn_devolucion() OWNER TO postgres;
+
+--
+-- Name: fn_listar_pedidos(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.fn_listar_pedidos() RETURNS TABLE(folio integer, cliente character varying, producto character varying, unidades integer, total numeric)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    RETURN QUERY
+    SELECT p.idpedido, c.nombre, pr.nombre, p.unidades, p.costototal
+    FROM pedidos p
+    JOIN clientes c ON c.idcliente = p.idcliente
+    JOIN productos pr ON pr.idproducto = p.idproducto
+    ORDER BY p.idpedido DESC;
+END;
+$$;
+
+
+ALTER FUNCTION public.fn_listar_pedidos() OWNER TO postgres;
+
+--
+-- Name: sp_devolver_pedido(integer); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_devolver_pedido(IN p_idpedido integer)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pedidos WHERE idpedido = p_idpedido) THEN
+        RAISE EXCEPTION 'EL PEDIDO % NO EXISTE', p_idpedido;
+    END IF;
+
+    DELETE FROM pedidos WHERE idpedido = p_idpedido;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_devolver_pedido(IN p_idpedido integer) OWNER TO postgres;
 
 SET default_tablespace = '';
 
@@ -223,6 +271,11 @@ ALTER TABLE public.productos ALTER COLUMN idproducto ADD GENERATED ALWAYS AS IDE
 --
 
 COPY public.clientes (idcliente, nombre, telefono, puntostotales) FROM stdin;
+1	AXEL GUZMAN	7331697956	0
+2	JOVANNY RAMIREZ	7341423605	0
+3	ANNALI TORRES	7341256359	0
+4	MARIO GOMEZ	7341122323	0
+5	JOSUE MORENO	7341234567	0
 \.
 
 
@@ -240,6 +293,11 @@ COPY public.pedidos (idpedido, idcliente, idproducto, unidades, fecha, costotota
 
 COPY public.productos (idproducto, nombre, costo, existencias) FROM stdin;
 1	PUENTE H L298N	90.00	50
+2	TELEVISION	2500.00	70
+3	RASURADORA	650.00	44
+4	ROBOT TESLA	4000.00	18
+5	LECHE ENTERA	26.50	90
+6	AUDIFONOS	850.00	30
 \.
 
 
@@ -247,21 +305,21 @@ COPY public.productos (idproducto, nombre, costo, existencias) FROM stdin;
 -- Name: clientes_idcliente_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.clientes_idcliente_seq', 1, true);
+SELECT pg_catalog.setval('public.clientes_idcliente_seq', 5, true);
 
 
 --
 -- Name: pedidos_idpedido_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.pedidos_idpedido_seq', 2, true);
+SELECT pg_catalog.setval('public.pedidos_idpedido_seq', 1, false);
 
 
 --
 -- Name: productos_idproducto_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.productos_idproducto_seq', 1, true);
+SELECT pg_catalog.setval('public.productos_idproducto_seq', 6, true);
 
 
 --
@@ -303,6 +361,13 @@ CREATE TRIGGER trg_calcular_costo BEFORE INSERT ON public.pedidos FOR EACH ROW E
 
 
 --
+-- Name: pedidos trg_descuento_puntos; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_descuento_puntos BEFORE INSERT ON public.pedidos FOR EACH ROW EXECUTE FUNCTION public.fn_descuento_puntos();
+
+
+--
 -- Name: pedidos trg_devolucion; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -329,5 +394,5 @@ ALTER TABLE ONLY public.pedidos
 -- PostgreSQL database dump complete
 --
 
-\unrestrict CLbOLw8hFbpD3ANgmxYbc4aWRTyX1JE7Owno8jY2MpHTflkiZvSB9eqHvUQNu0a
+\unrestrict 0WjiBjKrbZxcdoQj8FLv9bbDXuobQLuLTDigd2x6ekkapzVfsRMApUdznCdwHJE
 
