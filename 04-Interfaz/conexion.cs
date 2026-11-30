@@ -35,7 +35,7 @@ public static class Conexion
         catch (MySqlException ex)
         {
 
-            mensaje = $"Conectado a MySql {ex.Message}";
+            mensaje = $"NO SE PUDO CONECTAR PORQUE :  {ex.Message}";
             return false;
 
 

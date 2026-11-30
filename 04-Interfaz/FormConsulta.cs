@@ -10,6 +10,7 @@ public class FormConsulta : Form
     private ComboBox cmbTablas;
     private DataGridView dgvDatos;
 
+    // Arma la ventana con el combo de tablas y la tabla de datos
     public FormConsulta()
     {
         Text = "CONSULTA DE DATOS";
@@ -48,6 +49,7 @@ public class FormConsulta : Form
 
     }
 
+    // SQL: Llena la tabla con todos los registros de la tabla elegida en el combo
     private void CargarDatos()
     {
         // EN MINUSCULAS PARA QUE COINCIDA CON EL NOMBRE REAL DE LA TABLA

@@ -46,7 +46,26 @@ public class FormDevolver : Form
         Load += (s, e) => CargarPedidos();
     }
 
-    // Llena la tabla con los pedidos, mostrando el nombre del cliente y del producto
+    // Crea un boton con color en la posicion indicada
+    private Button CrearBoton(string texto, int x, int y, Color color)
+    {
+        Button boton = new Button
+        {
+            Text = texto,
+            Location = new Point(x, y),
+            Size = new Size(110, 35),
+            BackColor = color,
+            ForeColor = Color.White,
+            FlatStyle = FlatStyle.Flat,
+            Font = new Font("Arial", 9, FontStyle.Bold),
+            Cursor = Cursors.Hand
+        };
+        boton.FlatAppearance.BorderSize = 0;
+        Controls.Add(boton);
+        return boton;
+    }
+
+    // SQL: Llena la tabla con los pedidos, mostrando el nombre del cliente y del producto
     private void CargarPedidos()
     {
         const string sql =
@@ -83,7 +102,7 @@ public class FormDevolver : Form
         }
     }
 
-    // Borra el pedido seleccionado, el trigger trg_devolucion regresa el stock y quita los puntos
+    // SQL: Borra el pedido seleccionado, el trigger trg_devolucion regresa el stock y quita los puntos
     private void Devolver()
     {
         if (dgvPedidos.CurrentRow == null)
@@ -142,24 +161,5 @@ public class FormDevolver : Form
             MessageBox.Show($"NO SE PUDO DEVOLVER EN POSTGRESQL: {ex.Message}", "ERROR",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
-    }
-
-    // Crea un boton con color en la posicion indicada
-    private Button CrearBoton(string texto, int x, int y, Color color)
-    {
-        Button boton = new Button
-        {
-            Text = texto,
-            Location = new Point(x, y),
-            Size = new Size(110, 35),
-            BackColor = color,
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Font = new Font("Arial", 9, FontStyle.Bold),
-            Cursor = Cursors.Hand
-        };
-        boton.FlatAppearance.BorderSize = 0;
-        Controls.Add(boton);
-        return boton;
     }
 }

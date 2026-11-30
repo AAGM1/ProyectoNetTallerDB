@@ -56,9 +56,23 @@ public class FormEliminar : Form
         cmbTabla.SelectedIndex = 0;
     }
 
+    // Regresa la tabla y la columna id de lo que esta elegido en el combo
     private (string Tabla, string ColumnaId) Actual => tablas[cmbTabla.SelectedItem!.ToString()!];
 
-    // Llena la tabla con los registros desde la base seleccionada en el menu
+    // Crea un boton en la posicion indicada
+    private Button CrearBoton(string texto, int x, int y)
+    {
+        Button boton = new Button
+        {
+            Text = texto,
+            Location = new Point(x, y),
+            Size = new Size(100, 30)
+        };
+        Controls.Add(boton);
+        return boton;
+    }
+
+    // SQL: Llena la tabla con los registros desde la base seleccionada en el menu
     private void CargarDatos()
     {
         string sql = $"SELECT * FROM {Actual.Tabla}";
@@ -88,7 +102,7 @@ public class FormEliminar : Form
         }
     }
 
-    // Pide confirmacion y borra el registro seleccionado en MySQL o PostgreSQL
+    // SQL: Pide confirmacion y borra el registro seleccionado en MySQL o PostgreSQL
     private void Eliminar()
     {
         if (dgvDatos.CurrentRow == null)
@@ -147,18 +161,5 @@ public class FormEliminar : Form
             MessageBox.Show($"ERROR AL ELIMINAR EN POSTGRESQL: {ex.Message}", "ERROR",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
-    }
-
-    // Crea un boton en la posicion indicada
-    private Button CrearBoton(string texto, int x, int y)
-    {
-        Button boton = new Button
-        {
-            Text = texto,
-            Location = new Point(x, y),
-            Size = new Size(100, 30)
-        };
-        Controls.Add(boton);
-        return boton;
     }
 }

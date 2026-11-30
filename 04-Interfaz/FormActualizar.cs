@@ -21,6 +21,7 @@ public class FormActualizar : Form
 
     private int idSeleccionado = -1;
 
+    // Indica si en el combo esta elegido CLIENTES
     private bool EsCliente => cmbTipo.SelectedIndex == 0;
 
     // Arma la ventana con el combo, la tabla y los paneles de cliente y producto
@@ -104,36 +105,6 @@ public class FormActualizar : Form
         cmbTipo.SelectedIndex = 0;
     }
 
-    // Llena la tabla con clientes o productos desde la base seleccionada en el menu
-    private void CargarDatos()
-    {
-        string sql = EsCliente ? "SELECT * FROM clientes" : "SELECT * FROM productos";
-        DataTable datos = new DataTable();
-
-        try
-        {
-            if (Form1.UsarPostgres)
-            {
-                using var conexion = ConexionPSQL.obtener();
-                using var data = new NpgsqlDataAdapter(sql, conexion);
-                data.Fill(datos);
-            }
-            else
-            {
-                using var conexion = Conexion.obtener();
-                using var data = new MySqlDataAdapter(sql, conexion);
-                data.Fill(datos);
-            }
-
-            dgvDatos.DataSource = datos;
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"ERROR AL CONSULTAR LOS DATOS: {ex.Message}", "ERROR",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
     // Pasa los datos de la fila seleccionada a los campos para poder editarlos
     private void CargarSeleccion()
     {
@@ -199,7 +170,58 @@ public class FormActualizar : Form
         }
     }
 
-    // Valida los campos del cliente y arma el UPDATE
+    // Muestra un mensaje de validacion y pone el cursor en el campo con problema
+    private static int Aviso(string mensaje, Control control)
+    {
+        MessageBox.Show(mensaje, "VALIDACION", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        control.Focus();
+        return -1;
+    }
+
+    // Crea un boton en la posicion indicada
+    private Button CrearBoton(string texto, int x, int y)
+    {
+        Button boton = new Button
+        {
+            Text = texto,
+            Location = new Point(x, y),
+            Size = new Size(100, 30)
+        };
+        Controls.Add(boton);
+        return boton;
+    }
+
+    // SQL: Llena la tabla con clientes o productos desde la base seleccionada en el menu
+    private void CargarDatos()
+    {
+        string sql = EsCliente ? "SELECT * FROM clientes" : "SELECT * FROM productos";
+        DataTable datos = new DataTable();
+
+        try
+        {
+            if (Form1.UsarPostgres)
+            {
+                using var conexion = ConexionPSQL.obtener();
+                using var data = new NpgsqlDataAdapter(sql, conexion);
+                data.Fill(datos);
+            }
+            else
+            {
+                using var conexion = Conexion.obtener();
+                using var data = new MySqlDataAdapter(sql, conexion);
+                data.Fill(datos);
+            }
+
+            dgvDatos.DataSource = datos;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"ERROR AL CONSULTAR LOS DATOS: {ex.Message}", "ERROR",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    // SQL: Valida los campos del cliente y arma el UPDATE
     private int ActualizarCliente()
     {
         string nombre = txtNombreCliente.Text.Trim();
@@ -226,7 +248,7 @@ public class FormActualizar : Form
         });
     }
 
-    // Valida los campos del producto y arma el UPDATE
+    // SQL: Valida los campos del producto y arma el UPDATE
     private int ActualizarProducto()
     {
         string nombre = txtNombreProducto.Text.Trim();
@@ -252,15 +274,7 @@ public class FormActualizar : Form
         });
     }
 
-    // Muestra un mensaje de validacion y pone el cursor en el campo con problema
-    private static int Aviso(string mensaje, Control control)
-    {
-        MessageBox.Show(mensaje, "VALIDACION", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        control.Focus();
-        return -1;
-    }
-
-    // Ejecuta el UPDATE en MySQL o PostgreSQL segun lo elegido en el menu y regresa las filas afectadas
+    // SQL: Ejecuta el UPDATE en MySQL o PostgreSQL segun lo elegido en el menu y regresa las filas afectadas
     private static int Ejecutar(string sql, Dictionary<string, object> parametros)
     {
         if (Form1.UsarPostgres)
@@ -287,18 +301,5 @@ public class FormActualizar : Form
             }
             return cmd.ExecuteNonQuery();
         }
-    }
-
-    // Crea un boton en la posicion indicada
-    private Button CrearBoton(string texto, int x, int y)
-    {
-        Button boton = new Button
-        {
-            Text = texto,
-            Location = new Point(x, y),
-            Size = new Size(100, 30)
-        };
-        Controls.Add(boton);
-        return boton;
     }
 }

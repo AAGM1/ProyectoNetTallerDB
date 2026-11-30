@@ -48,7 +48,44 @@ public class FormVender : Form
         Load += (s, e) => CargarCombos();
     }
 
-    // Llena los combos de clientes y productos con los datos de la base seleccionada
+    // Muestra el precio, las existencias y el total antes de vender
+    private void ActualizarTotal()
+    {
+        if (cmbProducto.SelectedItem is not DataRowView fila)
+        {
+            lblInfo.Text = "";
+            lblTotal.Text = "";
+            return;
+        }
+
+        decimal costo = Convert.ToDecimal(fila["costo"]);
+        int stock = Convert.ToInt32(fila["existencias"]);
+
+        lblInfo.Text = $"PRECIO: {costo:C}     EXISTENCIAS: {stock}";
+        lblTotal.Text = $"TOTAL: {costo * nudUnidades.Value:C}";
+        lblTotal.ForeColor = nudUnidades.Value > stock ? Color.Red : Color.Black;
+    }
+
+    // Crea un boton con color en la posicion indicada
+    private Button CrearBoton(string texto, int x, int y, Color color)
+    {
+        Button boton = new Button
+        {
+            Text = texto,
+            Location = new Point(x, y),
+            Size = new Size(110, 35),
+            BackColor = color,
+            ForeColor = Color.White,
+            FlatStyle = FlatStyle.Flat,
+            Font = new Font("Arial", 9, FontStyle.Bold),
+            Cursor = Cursors.Hand
+        };
+        boton.FlatAppearance.BorderSize = 0;
+        Controls.Add(boton);
+        return boton;
+    }
+
+    // SQL: Llena los combos de clientes y productos con los datos de la base seleccionada
     private void CargarCombos()
     {
         try
@@ -70,7 +107,7 @@ public class FormVender : Form
         }
     }
 
-    // Ejecuta un SELECT en MySQL o PostgreSQL y regresa el resultado en una tabla
+    // SQL: Ejecuta un SELECT en MySQL o PostgreSQL y regresa el resultado en una tabla
     private static DataTable Consultar(string sql)
     {
         DataTable datos = new DataTable();
@@ -91,25 +128,7 @@ public class FormVender : Form
         return datos;
     }
 
-    // Muestra el precio, las existencias y el total antes de vender
-    private void ActualizarTotal()
-    {
-        if (cmbProducto.SelectedItem is not DataRowView fila)
-        {
-            lblInfo.Text = "";
-            lblTotal.Text = "";
-            return;
-        }
-
-        decimal costo = Convert.ToDecimal(fila["costo"]);
-        int stock = Convert.ToInt32(fila["existencias"]);
-
-        lblInfo.Text = $"PRECIO: {costo:C}     EXISTENCIAS: {stock}";
-        lblTotal.Text = $"TOTAL: {costo * nudUnidades.Value:C}";
-        lblTotal.ForeColor = nudUnidades.Value > stock ? Color.Red : Color.Black;
-    }
-
-    // Revisa el stock y registra la venta, los triggers calculan el total, descuentan stock y suman puntos
+    // SQL: Revisa el stock y registra la venta, los triggers calculan el total, descuentan stock y suman puntos
     private void Vender()
     {
         if (cmbCliente.SelectedValue == null || cmbProducto.SelectedValue == null)
@@ -199,24 +218,5 @@ public class FormVender : Form
             MessageBox.Show($"NO SE PUDO VENDER EN POSTGRESQL: {ex.Message}", "ERROR",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
-    }
-
-    // Crea un boton con color en la posicion indicada
-    private Button CrearBoton(string texto, int x, int y, Color color)
-    {
-        Button boton = new Button
-        {
-            Text = texto,
-            Location = new Point(x, y),
-            Size = new Size(110, 35),
-            BackColor = color,
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Font = new Font("Arial", 9, FontStyle.Bold),
-            Cursor = Cursors.Hand
-        };
-        boton.FlatAppearance.BorderSize = 0;
-        Controls.Add(boton);
-        return boton;
     }
 }

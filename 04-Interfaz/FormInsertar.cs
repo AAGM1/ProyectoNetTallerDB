@@ -19,6 +19,7 @@ public class FormInsertar : Form
     private readonly NumericUpDown nudCosto;
     private readonly NumericUpDown nudExistencias;
 
+    // ARMA LA VENTANA CON EL COMBO, LOS PANELES Y LOS BOTONES
     public FormInsertar()
     {
         Text = "REGISTRAR DATOS";
@@ -94,6 +95,7 @@ public class FormInsertar : Form
         cmbTipo.SelectedIndex = 0;
     }
 
+    // MANDA A INSERTAR CLIENTE O PRODUCTO Y MUESTRA EL ID GENERADO
     private void Guardar()
     {
         try
@@ -123,6 +125,7 @@ public class FormInsertar : Form
         }
     }
 
+    // DEJA TODOS LOS CAMPOS EN BLANCO
     private void Limpiar()
     {
         txtNombreCliente.Clear();
@@ -133,6 +136,44 @@ public class FormInsertar : Form
         nudExistencias.Value = 0;
     }
 
+    // MUESTRA UN MENSAJE DE VALIDACION Y PONE EL CURSOR EN EL CAMPO
+    private static long Aviso(string mensaje, Control control)
+    {
+        MessageBox.Show(mensaje, "VALIDACION", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        control.Focus();
+        return -1;
+    }
+
+    //FUNCION PARA AGREGAR CAMPO
+    public static T AgregarCampo<T>(Panel panel, string etiqueta, int y, T control) where T : Control
+    {
+        panel.Controls.Add(new Label
+        {
+            Text = etiqueta,
+            Location = new Point(0, y + 3),
+            AutoSize = true
+        });
+
+        control.Location = new Point(110, y);
+        control.Width = 240;
+        panel.Controls.Add(control);
+        return control;
+    }
+
+    // FUNCION PARA CREAR EL BOTON
+    private Button CrearBoton(string texto, int x, int y)
+    {
+        Button boton = new Button
+        {
+            Text = texto,
+            Location = new Point(x, y),
+            Size = new Size(85, 30)
+        };
+        Controls.Add(boton);
+        return boton;
+    }
+
+    // SQL: VALIDA E INSERTA UN CLIENTE EN LA TABLA clientes
     private long InsertarCliente()
     {
         string nombre = txtNombreCliente.Text.Trim();
@@ -158,6 +199,7 @@ public class FormInsertar : Form
         });
     }
 
+    // SQL: VALIDA E INSERTA UN PRODUCTO EN LA TABLA productos
     private long InsertarProducto()
     {
         string nombre = txtNombreProducto.Text.Trim();
@@ -182,14 +224,7 @@ public class FormInsertar : Form
         });
     }
 
-    private static long Aviso(string mensaje, Control control)
-    {
-        MessageBox.Show(mensaje, "VALIDACION", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        control.Focus();
-        return -1;
-    }
-
-    // EJECUTA EL INSERT EN LA BASE SELECCIONADA Y REGRESA EL ID GENERADO
+    // SQL: EJECUTA EL INSERT EN LA BASE SELECCIONADA Y REGRESA EL ID GENERADO
     private static long Ejecutar(string sql, string columnaId, Dictionary<string, object> parametros)
     {
         if (Form1.UsarPostgres)
@@ -222,34 +257,5 @@ public class FormInsertar : Form
             // EN MYSQL EL ID SE OBTIENE CON LastInsertedId
             return cmd.LastInsertedId;
         }
-    }
-
-    //FUNCION PARA AGREGAR CAMPO
-    public static T AgregarCampo<T>(Panel panel, string etiqueta, int y, T control) where T : Control
-    {
-        panel.Controls.Add(new Label
-        {
-            Text = etiqueta,
-            Location = new Point(0, y + 3),
-            AutoSize = true
-        });
-
-        control.Location = new Point(110, y);
-        control.Width = 240;
-        panel.Controls.Add(control);
-        return control;
-    }
-
-    // FUNCION PARA CREAR EL BOTON
-    private Button CrearBoton(string texto, int x, int y)
-    {
-        Button boton = new Button
-        {
-            Text = texto,
-            Location = new Point(x, y),
-            Size = new Size(85, 30)
-        };
-        Controls.Add(boton);
-        return boton;
     }
 }
