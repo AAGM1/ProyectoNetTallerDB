@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 0WjiBjKrbZxcdoQj8FLv9bbDXuobQLuLTDigd2x6ekkapzVfsRMApUdznCdwHJE
+\restrict vJo43sgXPazfiDWPxsT8VpkRkPkgqyFztiqbt2cjeHn3Ib5IZe5CVhyVpFbJhVg
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -267,6 +267,59 @@ ALTER TABLE public.productos ALTER COLUMN idproducto ADD GENERATED ALWAYS AS IDE
 
 
 --
+-- Name: vw_objetos_bd; Type: VIEW; Schema: public; Owner: postgres
+--
+
+CREATE VIEW public.vw_objetos_bd AS
+ SELECT
+        CASE
+            WHEN (c.relkind = 'r'::"char") THEN 'TABLA'::text
+            ELSE 'VISTA'::text
+        END AS tipo,
+    (c.relname)::text AS nombre,
+    NULL::text AS tabla,
+    NULL::text AS detalle
+   FROM (pg_class c
+     JOIN pg_namespace n ON ((n.oid = c.relnamespace)))
+  WHERE ((n.nspname = 'public'::name) AND (c.relkind = ANY (ARRAY['r'::"char", 'v'::"char"])))
+UNION ALL
+ SELECT
+        CASE
+            WHEN (p.prokind = 'p'::"char") THEN 'PROCEDIMIENTO'::text
+            WHEN (p.prorettype = ('trigger'::regtype)::oid) THEN 'FUNCION DE TRIGGER'::text
+            ELSE 'FUNCION'::text
+        END AS tipo,
+    (p.proname)::text AS nombre,
+    NULL::text AS tabla,
+    ('PARAMETROS: '::text || COALESCE(NULLIF(pg_get_function_arguments(p.oid), ''::text), 'NINGUNO'::text)) AS detalle
+   FROM (pg_proc p
+     JOIN pg_namespace n ON ((n.oid = p.pronamespace)))
+  WHERE (n.nspname = 'public'::name)
+UNION ALL
+ SELECT 'TRIGGER'::text AS tipo,
+    (t.tgname)::text AS nombre,
+    (c.relname)::text AS tabla,
+    (((
+        CASE
+            WHEN (((t.tgtype)::integer & 2) = 2) THEN 'BEFORE '::text
+            ELSE 'AFTER '::text
+        END ||
+        CASE
+            WHEN (((t.tgtype)::integer & 4) = 4) THEN 'INSERT'::text
+            WHEN (((t.tgtype)::integer & 8) = 8) THEN 'DELETE'::text
+            WHEN (((t.tgtype)::integer & 16) = 16) THEN 'UPDATE'::text
+            ELSE NULL::text
+        END) || ' -> EJECUTA '::text) || (p.proname)::text) AS detalle
+   FROM (((pg_trigger t
+     JOIN pg_class c ON ((c.oid = t.tgrelid)))
+     JOIN pg_namespace n ON ((n.oid = c.relnamespace)))
+     JOIN pg_proc p ON ((p.oid = t.tgfoid)))
+  WHERE ((n.nspname = 'public'::name) AND (NOT t.tgisinternal));
+
+
+ALTER VIEW public.vw_objetos_bd OWNER TO postgres;
+
+--
 -- Data for Name: clientes; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -394,5 +447,5 @@ ALTER TABLE ONLY public.pedidos
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 0WjiBjKrbZxcdoQj8FLv9bbDXuobQLuLTDigd2x6ekkapzVfsRMApUdznCdwHJE
+\unrestrict vJo43sgXPazfiDWPxsT8VpkRkPkgqyFztiqbt2cjeHn3Ib5IZe5CVhyVpFbJhVg
 
