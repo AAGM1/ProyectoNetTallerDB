@@ -44,11 +44,12 @@ public class FormVender : Form
         CancelButton = btnCerrar;
 
         cmbProducto.SelectedIndexChanged += (s, e) => ActualizarTotal();
+        cmbCliente.SelectedIndexChanged += (s, e) => ActualizarTotal();
         nudUnidades.ValueChanged += (s, e) => ActualizarTotal();
         Load += (s, e) => CargarCombos();
     }
 
-    // Muestra el precio, las existencias y el total antes de vender
+    // Muestra el precio, las existencias, los puntos y el total con descuento antes de vender
     private void ActualizarTotal()
     {
         if (cmbProducto.SelectedItem is not DataRowView fila)
@@ -60,9 +61,22 @@ public class FormVender : Form
 
         decimal costo = Convert.ToDecimal(fila["costo"]);
         int stock = Convert.ToInt32(fila["existencias"]);
+        decimal subtotal = costo * nudUnidades.Value;
 
-        lblInfo.Text = $"PRECIO: {costo:C}     EXISTENCIAS: {stock}";
-        lblTotal.Text = $"TOTAL: {costo * nudUnidades.Value:C}";
+        int puntos = 0;
+        if (cmbCliente.SelectedItem is DataRowView cli && cli["puntosTotales"] != DBNull.Value)
+        {
+            puntos = Convert.ToInt32(cli["puntosTotales"]);
+        }
+
+        // MISMA REGLA QUE EL TRIGGER trg_descuento_puntos: CADA 10 PUNTOS = $1, SIN PASARSE DEL TOTAL
+        decimal descuento = Math.Min(puntos / 10, Math.Floor(subtotal));
+        decimal total = subtotal - descuento;
+
+        lblInfo.Text = $"PRECIO: {costo:C}     EXISTENCIAS: {stock}     PUNTOS: {puntos}";
+        lblTotal.Text = descuento > 0
+            ? $"TOTAL: {total:C}  (DESCUENTO -{descuento:C})"
+            : $"TOTAL: {total:C}";
         lblTotal.ForeColor = nudUnidades.Value > stock ? Color.Red : Color.Black;
     }
 
@@ -90,7 +104,7 @@ public class FormVender : Form
     {
         try
         {
-            DataTable clientes = Consultar("SELECT idCliente, nombre FROM clientes ORDER BY nombre");
+            DataTable clientes = Consultar("SELECT idCliente, nombre, puntosTotales FROM clientes ORDER BY nombre");
             cmbCliente.DisplayMember = "nombre";
             cmbCliente.ValueMember = "idCliente";
             cmbCliente.DataSource = clientes;
@@ -128,7 +142,7 @@ public class FormVender : Form
         return datos;
     }
 
-    // SQL: Revisa el stock y registra la venta dentro de una transaccion (en PostgreSQL)
+    // SQL: Revisa el stock y registra la venta dentro de una transaccion (en ambas bases)
     private void Vender()
     {
         if (cmbCliente.SelectedValue == null || cmbProducto.SelectedValue == null)
@@ -142,7 +156,8 @@ public class FormVender : Form
         object producto = cmbProducto.SelectedValue;
         int unidades = (int)nudUnidades.Value;
 
-        const string sqlStock = "SELECT existencias FROM productos WHERE idProducto = @producto";
+        // FOR UPDATE BLOQUEA EL PRODUCTO HASTA QUE TERMINE LA TRANSACCION
+        const string sqlStock = "SELECT existencias FROM productos WHERE idProducto = @producto FOR UPDATE";
         const string sqlVenta = "INSERT INTO pedidos (idCliente, idProducto, unidades) " +
                                 "VALUES (@cliente, @producto, @unidades)";
 
@@ -161,8 +176,7 @@ public class FormVender : Form
 
                 try
                 {
-                    // FOR UPDATE BLOQUEA EL PRODUCTO HASTA QUE TERMINE LA TRANSACCION
-                    using (var cmdStock = new NpgsqlCommand(sqlStock + " FOR UPDATE", conexion, transaccion))
+                    using (var cmdStock = new NpgsqlCommand(sqlStock, conexion, transaccion))
                     {
                         cmdStock.Parameters.AddWithValue("@producto", producto);
                         stock = Convert.ToInt32(cmdStock.ExecuteScalar());
@@ -197,32 +211,50 @@ public class FormVender : Form
                 using var conexion = Conexion.obtener();
                 conexion.Open();
 
-                using (var cmdStock = new MySqlCommand(sqlStock, conexion))
-                {
-                    cmdStock.Parameters.AddWithValue("@producto", producto);
-                    stock = Convert.ToInt32(cmdStock.ExecuteScalar());
-                }
+                // INICIA LA TRANSACCION
+                using var transaccion = conexion.BeginTransaction();
 
-                if (unidades > stock)
+                try
                 {
-                    MessageBox.Show($"EXISTENCIAS INSUFICIENTES, SOLO HAY {stock}", "VALIDACION",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
+                    using (var cmdStock = new MySqlCommand(sqlStock, conexion, transaccion))
+                    {
+                        cmdStock.Parameters.AddWithValue("@producto", producto);
+                        stock = Convert.ToInt32(cmdStock.ExecuteScalar());
+                    }
 
-                using var cmd = new MySqlCommand(sqlVenta, conexion);
-                cmd.Parameters.AddWithValue("@cliente", cliente);
-                cmd.Parameters.AddWithValue("@producto", producto);
-                cmd.Parameters.AddWithValue("@unidades", unidades);
-                cmd.ExecuteNonQuery();
-                folio = cmd.LastInsertedId;
+                    if (unidades > stock)
+                    {
+                        transaccion.Rollback();
+                        MessageBox.Show($"EXISTENCIAS INSUFICIENTES, SOLO HAY {stock}\n\nSE HIZO ROLLBACK",
+                            "VALIDACION", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    using var cmd = new MySqlCommand(sqlVenta, conexion, transaccion);
+                    cmd.Parameters.AddWithValue("@cliente", cliente);
+                    cmd.Parameters.AddWithValue("@producto", producto);
+                    cmd.Parameters.AddWithValue("@unidades", unidades);
+                    cmd.ExecuteNonQuery();
+                    folio = cmd.LastInsertedId;
+
+                    // TODO SALIO BIEN, SE GUARDA
+                    transaccion.Commit();
+                }
+                catch
+                {
+                    // ALGO FALLO, SE DESHACE TODO
+                    transaccion.Rollback();
+                    throw;
+                }
             }
 
             MessageBox.Show($"VENTA REGISTRADA CON FOLIO {folio}", "EXITO");
 
             int indice = cmbProducto.SelectedIndex;
+            int indiceCliente = cmbCliente.SelectedIndex;
             CargarCombos();
             cmbProducto.SelectedIndex = indice;
+            cmbCliente.SelectedIndex = indiceCliente;
             nudUnidades.Value = 1;
         }
         catch (MySqlException ex)

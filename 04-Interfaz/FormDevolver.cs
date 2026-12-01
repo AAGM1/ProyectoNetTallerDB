@@ -65,17 +65,9 @@ public class FormDevolver : Form
         return boton;
     }
 
-    // SQL: Llena la tabla con los pedidos (en PostgreSQL usa la funcion fn_listar_pedidos)
+    // SQL: Llena la tabla con los pedidos (PostgreSQL usa fn_listar_pedidos, MySQL usa sp_listar_pedidos)
     private void CargarPedidos()
     {
-        const string sql =
-            "SELECT p.idPedido AS FOLIO, c.nombre AS CLIENTE, pr.nombre AS PRODUCTO, " +
-            "p.unidades AS UNIDADES, p.costoTotal AS TOTAL " +
-            "FROM pedidos p " +
-            "JOIN clientes c ON c.idCliente = p.idCliente " +
-            "JOIN productos pr ON pr.idProducto = p.idProducto " +
-            "ORDER BY p.idPedido DESC";
-
         DataTable datos = new DataTable();
 
         try
@@ -89,7 +81,7 @@ public class FormDevolver : Form
             else
             {
                 using var conexion = Conexion.obtener();
-                using var da = new MySqlDataAdapter(sql, conexion);
+                using var da = new MySqlDataAdapter("CALL sp_listar_pedidos()", conexion);
                 da.Fill(datos);
             }
 
@@ -102,7 +94,7 @@ public class FormDevolver : Form
         }
     }
 
-    // SQL: Devuelve el pedido (en PostgreSQL llama al procedimiento sp_devolver_pedido)
+    // SQL: Devuelve el pedido llamando al procedimiento sp_devolver_pedido (en ambas bases)
     private void Devolver()
     {
         if (dgvPedidos.CurrentRow == null)
@@ -125,20 +117,18 @@ public class FormDevolver : Form
             return;
         }
 
-        const string sql = "DELETE FROM pedidos WHERE idPedido = @id";
+        // SI EL PEDIDO NO EXISTE, EL PROCEDIMIENTO LANZA ERROR
+        const string sql = "CALL sp_devolver_pedido(@id)";
 
         try
         {
-            int filas;
-
             if (Form1.UsarPostgres)
             {
                 using var conexion = ConexionPSQL.obtener();
                 conexion.Open();
-                using var cmd = new NpgsqlCommand("CALL sp_devolver_pedido(@id)", conexion);
+                using var cmd = new NpgsqlCommand(sql, conexion);
                 cmd.Parameters.AddWithValue("@id", folio);
                 cmd.ExecuteNonQuery();
-                filas = 1; // SI EL PEDIDO NO EXISTE, EL PROCEDIMIENTO LANZA ERROR
             }
             else
             {
@@ -146,10 +136,10 @@ public class FormDevolver : Form
                 conexion.Open();
                 using var cmd = new MySqlCommand(sql, conexion);
                 cmd.Parameters.AddWithValue("@id", folio);
-                filas = cmd.ExecuteNonQuery();
+                cmd.ExecuteNonQuery();
             }
 
-            MessageBox.Show(filas > 0 ? $"PEDIDO {folio} DEVUELTO" : "EL PEDIDO YA NO EXISTE", "RESULTADO");
+            MessageBox.Show($"PEDIDO {folio} DEVUELTO", "RESULTADO");
             CargarPedidos();
         }
         catch (MySqlException ex)
