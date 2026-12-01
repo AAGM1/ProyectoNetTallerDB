@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict a7bL2pkj1Fi894aeAyYTA1lg1IoFEqrrGvp82tyrHRtyv7OwioxjNCpeTUaZ2LQ
+\restrict OT4T3DkWvJGqR6Fbseugkpm3VYorWgAJ6oxVzFDRVY1gAvxhawB6kk1oauYUD8N
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -216,7 +216,7 @@ CREATE TABLE public.pedidos (
     idcliente integer,
     idproducto integer,
     unidades integer NOT NULL,
-    fecha timestamp without time zone DEFAULT now(),
+    fecha timestamp without time zone DEFAULT now() NOT NULL,
     costototal numeric(10,2)
 );
 
@@ -447,5 +447,5 @@ ALTER TABLE ONLY public.pedidos
 -- PostgreSQL database dump complete
 --
 
-\unrestrict a7bL2pkj1Fi894aeAyYTA1lg1IoFEqrrGvp82tyrHRtyv7OwioxjNCpeTUaZ2LQ
+\unrestrict OT4T3DkWvJGqR6Fbseugkpm3VYorWgAJ6oxVzFDRVY1gAvxhawB6kk1oauYUD8N
 
