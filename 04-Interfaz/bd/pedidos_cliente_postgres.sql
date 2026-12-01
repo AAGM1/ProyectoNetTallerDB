@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict vJo43sgXPazfiDWPxsT8VpkRkPkgqyFztiqbt2cjeHn3Ib5IZe5CVhyVpFbJhVg
+\restrict a7bL2pkj1Fi894aeAyYTA1lg1IoFEqrrGvp82tyrHRtyv7OwioxjNCpeTUaZ2LQ
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -246,6 +246,7 @@ CREATE TABLE public.productos (
     nombre character varying(100) NOT NULL,
     costo numeric(10,2) NOT NULL,
     existencias integer DEFAULT 0,
+    CONSTRAINT chk_productos_existencias CHECK ((existencias >= 0)),
     CONSTRAINT chk_productos_nombre CHECK ((TRIM(BOTH FROM nombre) <> ''::text))
 );
 
@@ -328,7 +329,6 @@ COPY public.clientes (idcliente, nombre, telefono, puntostotales) FROM stdin;
 2	JOVANNY RAMIREZ	7341423605	0
 3	ANNALI TORRES	7341256359	0
 4	MARIO GOMEZ	7341122323	0
-5	JOSUE MORENO	7341234567	0
 \.
 
 
@@ -348,9 +348,9 @@ COPY public.productos (idproducto, nombre, costo, existencias) FROM stdin;
 1	PUENTE H L298N	90.00	50
 2	TELEVISION	2500.00	70
 3	RASURADORA	650.00	44
-4	ROBOT TESLA	4000.00	18
 5	LECHE ENTERA	26.50	90
 6	AUDIFONOS	850.00	30
+4	ROBOT TESLA	4000.00	18
 \.
 
 
@@ -358,14 +358,14 @@ COPY public.productos (idproducto, nombre, costo, existencias) FROM stdin;
 -- Name: clientes_idcliente_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.clientes_idcliente_seq', 5, true);
+SELECT pg_catalog.setval('public.clientes_idcliente_seq', 6, true);
 
 
 --
 -- Name: pedidos_idpedido_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.pedidos_idpedido_seq', 1, false);
+SELECT pg_catalog.setval('public.pedidos_idpedido_seq', 2, true);
 
 
 --
@@ -447,5 +447,5 @@ ALTER TABLE ONLY public.pedidos
 -- PostgreSQL database dump complete
 --
 
-\unrestrict vJo43sgXPazfiDWPxsT8VpkRkPkgqyFztiqbt2cjeHn3Ib5IZe5CVhyVpFbJhVg
+\unrestrict a7bL2pkj1Fi894aeAyYTA1lg1IoFEqrrGvp82tyrHRtyv7OwioxjNCpeTUaZ2LQ
 

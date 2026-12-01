@@ -48,7 +48,7 @@ CREATE TABLE `clientes` (
 
 LOCK TABLES `clientes` WRITE;
 /*!40000 ALTER TABLE `clientes` DISABLE KEYS */;
-INSERT INTO `clientes` VALUES (1,'Jovanny','7341423605',25),(2,'Jose Miguel','7341423606',0),(3,'Annali','7341256359',0),(4,'AXEL GUZMAN','7331697956',1015),(6,'JOSE PEREZ','1231231212',0),(7,'MARIO GOMEZ','1231122323',0),(8,'JOSE PEREZ','1231231212',5),(14,'JOSUE MORENO','1234567890',0);
+INSERT INTO `clientes` VALUES (1,'Jovanny','7341423605',15),(2,'Jose Miguel','7341423606',0),(3,'Annali','7341256359',0),(4,'AXEL GUZMAN','7331697956',5),(6,'JOSE PEREZ','1231231212',0),(7,'MARIO GOMEZ','1231122323',0),(8,'JOSE PEREZ','1231231212',20),(14,'JOSUE MORENO','1234567890',0);
 /*!40000 ALTER TABLE `clientes` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -71,7 +71,7 @@ CREATE TABLE `pedidos` (
   KEY `idProducto` (`idProducto`),
   CONSTRAINT `pedidos_ibfk_1` FOREIGN KEY (`idCliente`) REFERENCES `clientes` (`idCliente`) ON DELETE CASCADE,
   CONSTRAINT `pedidos_ibfk_2` FOREIGN KEY (`idProducto`) REFERENCES `productos` (`idProducto`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -80,7 +80,7 @@ CREATE TABLE `pedidos` (
 
 LOCK TABLES `pedidos` WRITE;
 /*!40000 ALTER TABLE `pedidos` DISABLE KEYS */;
-INSERT INTO `pedidos` VALUES (3,1,2,2,'2025-12-04 00:00:00',1300.00),(5,8,4,10,'2021-12-29 00:00:00',265.00),(6,4,3,2,'2026-11-29 13:20:04',8000.00),(7,1,2,4,'2026-11-29 13:23:56',2600.00);
+INSERT INTO `pedidos` VALUES (5,8,4,10,'2021-12-29 00:00:00',265.00),(6,4,3,2,'2026-11-29 13:20:04',8000.00),(7,1,2,4,'2026-11-29 13:23:56',2600.00),(8,8,3,10,'2026-11-30 18:38:47',40000.00),(9,4,3,3,'2026-11-30 18:55:14',11899.00),(10,4,4,15,'2026-11-30 19:02:27',395.50);
 /*!40000 ALTER TABLE `pedidos` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
@@ -212,7 +212,8 @@ CREATE TABLE `productos` (
   `costo` decimal(10,2) NOT NULL,
   `existencias` int DEFAULT '0',
   PRIMARY KEY (`idProducto`),
-  CONSTRAINT `chk_productos_nombre` CHECK ((trim(`nombre`) <> _cp850''))
+  CONSTRAINT `chk_productos_existencias` CHECK ((`existencias` >= 0)),
+  CONSTRAINT `chk_productos_nombre` CHECK ((trim(`nombre`) <> _utf8mb4''))
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -222,7 +223,7 @@ CREATE TABLE `productos` (
 
 LOCK TABLES `productos` WRITE;
 /*!40000 ALTER TABLE `productos` DISABLE KEYS */;
-INSERT INTO `productos` VALUES (1,'Television',2500.00,70),(2,'Rasuradora',650.00,44),(3,'Robot Tesla',4000.00,18),(4,'LECHE ENTERA',26.50,90),(5,'CIGARROS',0.50,0);
+INSERT INTO `productos` VALUES (1,'Television',2500.00,70),(2,'Rasuradora',650.00,46),(3,'Robot Tesla',4000.00,5),(4,'LECHE ENTERA',26.50,75),(5,'CIGARROS',0.50,0);
 /*!40000 ALTER TABLE `productos` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -305,7 +306,7 @@ DELIMITER ;;
 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_listar_pedidos`()
 BEGIN
     SELECT p.idPedido AS FOLIO, c.nombre AS CLIENTE, pr.nombre AS PRODUCTO,
-           p.unidades AS UNIDADES, p.costoTotal AS TOTAL
+           p.unidades AS UNIDADES, p.costoTotal AS TOTAL, p.fecha AS FECHA
     FROM pedidos p
     JOIN clientes c ON c.idCliente = p.idCliente
     JOIN productos pr ON pr.idProducto = p.idProducto
@@ -350,4 +351,4 @@ USE `pedidos_cliente`;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-30 18:15:30
+-- Dump completed on 2026-11-30 19:27:46
